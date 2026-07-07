@@ -249,6 +249,12 @@
   transform: translateY(-2px);
 }
 
+.productFooter .addedButton {
+  background: linear-gradient(135deg, var(--gold), var(--wood));
+  color: var(--wood-dark);
+  transform: scale(1.03);
+}
+
 .orderSection {
   background: linear-gradient(180deg, rgba(74, 43, 27, 0.08), rgba(255, 248, 234, 0.38));
 }
@@ -417,6 +423,110 @@
   transform: none;
 }
 
+.toast {
+  position: fixed;
+  right: clamp(16px, 4vw, 34px);
+  bottom: 26px;
+  z-index: 70;
+  border: 1px solid rgba(200, 155, 72, 0.42);
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--coffee), var(--wood-dark));
+  box-shadow: 0 18px 50px rgba(50, 29, 18, 0.28);
+  color: var(--cream);
+  font-weight: 900;
+  padding: 14px 18px;
+  animation: toastIn 220ms ease both;
+}
+
+.cartOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.cartOverlayOpen {
+  pointer-events: auto;
+}
+
+.cartBackdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(50, 29, 18, 0);
+  cursor: default;
+  transition: background 240ms ease;
+}
+
+.cartOverlayOpen .cartBackdrop {
+  background: rgba(50, 29, 18, 0.42);
+}
+
+.cartDrawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: min(460px, calc(100vw - 22px));
+  height: 100%;
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 16px;
+  border-left: 1px solid rgba(74, 43, 27, 0.18);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 234, 0.98), rgba(232, 208, 170, 0.98)),
+    repeating-linear-gradient(90deg, rgba(74, 43, 27, 0.05) 0 2px, transparent 2px 18px);
+  box-shadow: -24px 0 60px rgba(50, 29, 18, 0.28);
+  padding: 26px;
+  transform: translateX(108%);
+  transition: transform 260ms ease;
+}
+
+.cartOverlayOpen .cartDrawer {
+  transform: translateX(0);
+}
+
+.drawerClose {
+  align-self: flex-end;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(74, 43, 27, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.82);
+  color: var(--coffee);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.drawerActions {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.secondaryDrawerButton {
+  border: 1px solid rgba(74, 43, 27, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.86);
+  color: var(--coffee);
+  font-weight: 900;
+  padding: 13px 16px;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .contactSection {
   display: flex;
   align-items: center;
@@ -533,5 +643,44 @@
 
   .formRow {
     grid-template-columns: 1fr;
+  }
+
+  .toast {
+    right: 14px;
+    bottom: 18px;
+    left: 14px;
+    text-align: center;
+  }
+
+  .cartDrawer {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 88vh;
+    height: auto;
+    border-top: 1px solid rgba(74, 43, 27, 0.18);
+    border-left: 0;
+    border-radius: 8px 8px 0 0;
+    padding: 18px;
+    transform: translateY(108%);
+  }
+
+  .cartOverlayOpen .cartDrawer {
+    transform: translateY(0);
+  }
+
+  .cartDrawer .cartItem {
+    grid-template-columns: 1fr auto;
+  }
+
+  .cartDrawer .cartItem > strong {
+    grid-column: 1 / 2;
+  }
+
+  .drawerActions {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(180deg, rgba(255, 248, 234, 0), rgba(255, 248, 234, 0.98) 20%);
+    padding-top: 18px;
   }
 }

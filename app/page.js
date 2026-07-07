@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./page.module.css";
 
-const WHATSAPP_NUMBER = "549XXXXXXXXXX";
+const WHATSAPP_NUMBER = "5493447405132";
 
 const CATEGORIES = [
   "Pastas",
@@ -79,6 +79,9 @@ function formatPrice(value) {
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState("Pastas");
   const [cart, setCart] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [addedProductId, setAddedProductId] = useState(null);
   const [customer, setCustomer] = useState({
     name: "",
     address: "",
@@ -87,6 +90,15 @@ export default function Home() {
     paymentMethod: "Efectivo",
     comments: "",
   });
+  const toastTimerRef = useRef(null);
+  const addedTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(toastTimerRef.current);
+      clearTimeout(addedTimerRef.current);
+    };
+  }, []);
 
   const filteredProducts = useMemo(
     () => PRODUCTS.filter((product) => product.category === activeCategory),
@@ -98,6 +110,12 @@ export default function Home() {
     [cart]
   );
 
+  function showToast(message) {
+    setToastMessage(message);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(""), 2600);
+  }
+
   function addToCart(product) {
     setCart((items) => {
       const exists = items.find((item) => item.id === product.id);
@@ -108,6 +126,11 @@ export default function Home() {
       }
       return [...items, { ...product, quantity: 1 }];
     });
+    setIsCartOpen(true);
+    setAddedProductId(product.id);
+    showToast("Producto agregado al pedido");
+    clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = setTimeout(() => setAddedProductId(null), 1500);
   }
 
   function updateQuantity(id, amount) {
@@ -125,6 +148,24 @@ export default function Home() {
   function updateCustomer(event) {
     const { name, value } = event.target;
     setCustomer((data) => ({ ...data, [name]: value }));
+  }
+
+  function scrollToSection(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function handleOrderShortcut(event) {
+    event.preventDefault();
+    if (cart.length > 0) {
+      setIsCartOpen(true);
+      return;
+    }
+    scrollToSection("menu");
+  }
+
+  function handleCompleteOrder() {
+    setIsCartOpen(false);
+    scrollToSection("pedido");
   }
 
   function buildWhatsAppMessage() {
@@ -151,8 +192,54 @@ ${customer.comments || "-"}`;
   }
 
   function sendOrder() {
+    if (cart.length === 0) {
+      showToast("Agregá al menos un producto para hacer el pedido");
+      setIsCartOpen(true);
+      return;
+    }
+
     const message = encodeURIComponent(buildWhatsAppMessage());
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, "_blank", "noopener,noreferrer");
+  }
+
+  function renderCartContent() {
+    return (
+      <>
+        <div className={styles.panelTitle}>
+          <h3>Tu pedido</h3>
+          {cart.length > 0 && (
+            <button type="button" onClick={() => setCart([])} className={styles.clearButton}>Vaciar carrito</button>
+          )}
+        </div>
+
+        {cart.length === 0 ? (
+          <p className={styles.emptyCart}>Todavía no agregaste productos a tu pedido</p>
+        ) : (
+          <div className={styles.cartItems}>
+            {cart.map((item) => (
+              <div className={styles.cartItem} key={item.id}>
+                <div>
+                  <strong>{item.name}</strong>
+                  <span>{item.quantity} x {formatPrice(item.price)} c/u</span>
+                </div>
+                <div className={styles.quantityControls}>
+                  <button type="button" onClick={() => updateQuantity(item.id, -1)} aria-label={`Disminuir ${item.name}`}>-</button>
+                  <span>{item.quantity}</span>
+                  <button type="button" onClick={() => updateQuantity(item.id, 1)} aria-label={`Aumentar ${item.name}`}>+</button>
+                </div>
+                <strong>{formatPrice(item.price * item.quantity)}</strong>
+                <button type="button" className={styles.removeButton} onClick={() => removeFromCart(item.id)}>Eliminar</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className={styles.totalBox}>
+          <span>Total final</span>
+          <strong>{formatPrice(total)}</strong>
+        </div>
+      </>
+    );
   }
 
   return (
@@ -165,7 +252,7 @@ ${customer.comments || "-"}`;
           <a href="#pedido">Pedido</a>
           <a href="#contacto">Contacto</a>
         </nav>
-        <a href="#menu" className={styles.headerButton}>Pedir ahora</a>
+        <a href="#menu" className={styles.headerButton} onClick={handleOrderShortcut}>Pedir ahora</a>
       </header>
 
       <section id="inicio" className={styles.hero}>
@@ -175,7 +262,7 @@ ${customer.comments || "-"}`;
           <p>Elegí tus platos favoritos, armá tu pedido y envialo directo por WhatsApp.</p>
           <div className={styles.heroActions}>
             <a href="#menu" className={styles.primaryButton}>Ver menú</a>
-            <a href="#pedido" className={styles.secondaryButton}>Hacer pedido</a>
+            <a href="#pedido" className={styles.secondaryButton} onClick={handleOrderShortcut}>Hacer pedido</a>
           </div>
         </div>
       </section>
@@ -211,7 +298,13 @@ ${customer.comments || "-"}`;
                 </div>
                 <div className={styles.productFooter}>
                   <strong>{formatPrice(product.price)}</strong>
-                  <button type="button" onClick={() => addToCart(product)}>Agregar al pedido</button>
+                  <button
+                    type="button"
+                    className={addedProductId === product.id ? styles.addedButton : ""}
+                    onClick={() => addToCart(product)}
+                  >
+                    {addedProductId === product.id ? "Agregado ✓" : "Agregar al pedido"}
+                  </button>
                 </div>
               </div>
             </article>
@@ -222,28 +315,28 @@ ${customer.comments || "-"}`;
       <section id="pedido" className={`${styles.section} ${styles.orderSection}`}>
         <div className={styles.sectionHeading}>
           <span className={styles.eyebrow}>Pedido</span>
-          <h2>Tu carrito</h2>
+          <h2>Tu pedido</h2>
           <p>Revisá cantidades, completá tus datos y enviá la comanda por WhatsApp.</p>
         </div>
 
         <div className={styles.orderLayout}>
           <aside className={styles.cartPanel}>
             <div className={styles.panelTitle}>
-              <h3>Productos agregados</h3>
+              <h3>Tu pedido</h3>
               {cart.length > 0 && (
                 <button type="button" onClick={() => setCart([])} className={styles.clearButton}>Vaciar carrito</button>
               )}
             </div>
 
             {cart.length === 0 ? (
-              <p className={styles.emptyCart}>Todavía no agregaste productos. Elegí una categoría y sumá tus favoritos.</p>
+              <p className={styles.emptyCart}>Todavía no agregaste productos a tu pedido</p>
             ) : (
               <div className={styles.cartItems}>
                 {cart.map((item) => (
                   <div className={styles.cartItem} key={item.id}>
                     <div>
                       <strong>{item.name}</strong>
-                      <span>{formatPrice(item.price)} c/u</span>
+                      <span>{item.quantity} x {formatPrice(item.price)} c/u</span>
                     </div>
                     <div className={styles.quantityControls}>
                       <button type="button" onClick={() => updateQuantity(item.id, -1)} aria-label={`Disminuir ${item.name}`}>-</button>
@@ -298,12 +391,41 @@ ${customer.comments || "-"}`;
               Comentarios adicionales
               <textarea name="comments" value={customer.comments} onChange={updateCustomer} placeholder="Sin sal, por favor." rows={4} />
             </label>
-            <button className={styles.whatsappButton} type="button" onClick={sendOrder} disabled={cart.length === 0}>
+            <button className={styles.whatsappButton} type="button" onClick={sendOrder}>
               Enviar pedido por WhatsApp
             </button>
           </form>
         </div>
       </section>
+
+      {toastMessage && (
+        <div className={styles.toast} role="status" aria-live="polite">
+          {toastMessage}
+        </div>
+      )}
+
+      <div className={`${styles.cartOverlay} ${isCartOpen ? styles.cartOverlayOpen : ""}`} aria-hidden={!isCartOpen}>
+        <button
+          type="button"
+          className={styles.cartBackdrop}
+          aria-label="Cerrar carrito"
+          onClick={() => setIsCartOpen(false)}
+        />
+        <aside className={styles.cartDrawer} role="dialog" aria-modal="true" aria-label="Tu pedido">
+          <button type="button" className={styles.drawerClose} onClick={() => setIsCartOpen(false)} aria-label="Cerrar carrito">
+            ×
+          </button>
+          {renderCartContent()}
+          <div className={styles.drawerActions}>
+            <button type="button" className={styles.secondaryDrawerButton} onClick={handleCompleteOrder}>
+              Completar datos
+            </button>
+            <button className={styles.whatsappButton} type="button" onClick={sendOrder}>
+              Enviar pedido por WhatsApp
+            </button>
+          </div>
+        </aside>
+      </div>
 
       <section id="contacto" className={styles.contactSection}>
         <div>
