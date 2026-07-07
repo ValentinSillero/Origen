@@ -1,0 +1,46 @@
+:root {
+  --cream: #fff8ea;
+  --paper: #f7edd9;
+  --beige: #e8d0aa;
+  --wood: #8a552f;
+  --wood-dark: #321d12;
+  --coffee: #4a2b1b;
+  --gold: #c89b48;
+  --green: #39533b;
+  --whatsapp: #25d366;
+  --shadow: 0 20px 60px rgba(50, 29, 18, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(200, 155, 72, 0.18), transparent 32%),
+    linear-gradient(115deg, rgba(255, 248, 234, 0.96), rgba(232, 208, 170, 0.88)),
+    repeating-linear-gradient(90deg, rgba(74, 43, 27, 0.05) 0 2px, transparent 2px 18px);
+  color: var(--wood-dark);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
